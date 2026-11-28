@@ -1,11 +1,10 @@
-# intoldphbox
+# intoldphbox|互联网怀旧画质盒子
 
-互联网怀旧画质盒子｜专门复刻国内古早互联网各种图片劣化效果
 
->[![在线预览](https://img.shields.io/badge/Live--Demo-Online-22c55e?style=flat-square&logo=firefox)](https://nancco.github.io/intoldphbox)
+[![在线预览](https://img.shields.io/badge/Live--Demo-Online-22c55e?style=flat-square&logo=firefox)](https://nancco.github.io/intoldphbox)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-> 主打一个好玩，国内玩家专属怀旧工具。外国人感兴趣自行谷歌翻译。
+> 专门复刻国内古早互联网各种图片劣化效果|主打一个好玩，国内玩家专属怀旧工具。外国人感兴趣自行谷歌翻译。
 
 ## 📖 项目介绍
 
