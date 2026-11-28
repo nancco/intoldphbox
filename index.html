@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>intoldphbox · 互联网旧照片盒子</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+:root{--bg:#1b1b1d;--panel:#2a2a2e;--panel2:#35353a;--line:#44444a;--txt:#eee;--sub:#aaa;--ac:#7cf}
+body{background:var(--bg);color:var(--txt);padding:12px;max-width:1100px;margin:0 auto;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+h1{font-size:18px;letter-spacing:.5px}
+h1 small{font-size:11px;color:var(--sub);font-weight:normal;margin-left:6px}
+button{padding:8px 12px;border:none;border-radius:6px;background:var(--panel2);color:var(--txt);cursor:pointer;font-size:13px}
+button:active{opacity:.8}
+button.primary{background:#3a6ea5}
+.stage{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--panel);padding:12px;border-radius:10px}
+.panel h3{font-size:13px;color:var(--sub);margin-bottom:8px}
+/* 介绍区 */
+.param-intro{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.param-intro strong{font-size:14px;display:block;margin-bottom:3px}
+.param-intro span{font-size:12px;color:var(--sub);line-height:1.6}
+/* 底部仓库 */
+.repo-panel{margin-top:12px}
+.repo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.repo-head h3{margin-bottom:0}
+.repo-head .count{color:var(--sub);font-size:12px}
+#repoToggle{padding:5px 10px;font-size:12px}
+.repo-panel.collapsed .nav-scroll{display:none}
+.search-row{margin-bottom:8px}
+.search-row input{width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:#222;color:var(--txt);font-size:13px}
+.search-row input::placeholder{color:#777}
+.repo-empty{color:var(--sub);font-size:12px;padding:8px 2px}
+/* 分类导航 */
+.cat{margin-bottom:10px}
+.cat-title{font-size:12px;color:var(--sub);padding:6px 2px;cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center}
+.cat-title:hover{color:var(--ac)}
+.cat-title .arrow{font-size:10px;color:var(--sub)}
+.cat.collapsed .cat-body{display:none}
+.nav-scroll{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow-y:auto}
+.preset-item{padding:8px 10px;margin:4px 0;background:var(--panel2);border-radius:6px;cursor:pointer;font-size:13px}
+.preset-item:hover{background:#44444a}
+.preset-item.active{background:#3a6ea5}
+.preset-item .desc{display:block;font-size:11px;color:var(--sub);margin-top:2px}
+/* 画布区 */
+.stage{display:flex;flex-direction:column;gap:12px}
+.canvas-wrap{background:#111;padding:12px;border-radius:10px;text-align:center}
+#imgCanvas{max-width:100%;max-height:55vh;border-radius:4px}
+.upload-row{margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.export-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:12px;color:var(--sub);margin-bottom:10px}
+.export-row label{display:flex;align-items:center;gap:6px}
+.export-row select{padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:#222;color:var(--txt)}
+.export-row input[type=range]{width:110px}
+.export-row .val{color:var(--ac);font-variant-numeric:tabular-nums}
+.export-row.hidden{display:none}
+/* 对比视图 */
+.compare-wrap{position:relative;display:inline-block;max-width:100%;line-height:0;touch-action:none}
+.compare-wrap canvas{max-width:100%;max-height:55vh;border-radius:4px;display:block}
+#origCanvas{position:absolute;left:0;top:0;clip-path:inset(0 50% 0 0);pointer-events:none}
+#divider{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--ac);cursor:ew-resize;touch-action:none}
+#divider .handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--ac);color:#111;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}
+.compare-wrap.off #origCanvas,.compare-wrap.off #divider{display:none}
+/* 参数面板 */
+.params{display:flex;flex-direction:column;gap:12px}
+.param-head{display:flex;justify-content:space-between;align-items:center}
+.param-head h3{font-size:13px;color:var(--sub)}
+.param-reset{padding:5px 10px;font-size:12px}
+.param-row{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.param-row label{display:flex;justify-content:space-between;color:var(--sub)}
+.param-row label .val{color:var(--ac);font-variant-numeric:tabular-nums}
+.param-row input[type=range]{width:100%;height:28px;-webkit-appearance:appearance:none;appearance:none;background:transparent}
+.param-row input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:#44444a}
+.param-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:#7cf;border:2px solid #1b1b1d;cursor:pointer}
+.param-row input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:#44444a}
+.param-row input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#7cf;border:2px solid #1b1b1d;cursor:pointer}
+.param-empty{color:var(--sub);font-size:12px}
+/* 水印面板 */
+.watermark{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.wm-row{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap;font-size:13px}
+.wm-sub{font-size:12px;color:var(--sub);margin-top:8px}
+.wm-hint{font-size:11px;margin-top:4px;min-height:14px}
+.wm-hint.err{color:#e88}
+.wm-hint.ok{color:#8e8}
+.wm-row input[type=text]{flex:1;min-width:120px;padding:7px;border-radius:6px;border:1px solid var(--line);background:#222;color:var(--txt)}
+.wm-row input[type=range]{width:100%}
+/* 设置抽屉 */
+.setting-panel{display:none;margin-top:12px;background:var(--panel);padding:14px;border-radius:10px}
+.setting-panel.open{display:block}
+.set-row{margin:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{font-size:12px;color:var(--sub);margin-top:8px}
+/* 页脚 */
+footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--sub);line-height:1.9}
+footer a{color:var(--ac);text-decoration:none}
+.hidden{display:none}
+/* 手机适配 */
+@media (max-width:768px){
+  .nav-scroll{max-height:240px}
+  h1{font-size:16px}
+  button{font-size:12px;padding:7px 10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📦 intoldphbox<small>互联网旧照片盒子 </small></h1>
+  <button id="openSetting">⚙ 设置</button>
+</header>
+
+<main class="stage">
+    <!-- 画布 -->
+    <section class="canvas-wrap">
+      <div class="upload-row">
+        <button id="uploadBtn" class="primary">📷 选择原图片</button>
+        <button id="compareToggle" class="primary">⇆ 对比原图</button>
+        <button id="downloadBtn">⬇ 导出图片</button>
+        <input type="file" id="fileInput" accept="image/*" class="hidden">
+      </div>
+      <div class="export-row">
+        <label>格式
+          <select id="exportFormat">
+            <option value="jpeg">JPG</option>
+            <option value="png">PNG</option>
+          </select>
+        </label>
+        <label id="qualityWrap">质量
+          <input type="range" id="exportQuality" min="10" max="100" value="85">
+          <span id="qualityVal">85</span>
+        </label>
+      </div>
+      <div class="compare-wrap" id="compareWrap">
+        <canvas id="imgCanvas"></canvas>
+        <canvas id="origCanvas"></canvas>
+        <div id="divider"><span class="handle">⟔</span></div>
+      </div>
+    </section>
+
+    <!-- 参数 + 水印 -->
+    <section class="panel">
+      <div class="param-intro" id="presetIntro">
+        <strong>未选择画质</strong>
+        <span>上传图片后，在底部仓库选择一套怀旧画质。</span>
+      </div>
+      <div class="params" id="paramPanel"></div>
+
+      <div class="watermark">
+        <h3>🖋 水印（可选 · 文字/图标由你自己添加）</h3>
+        <div class="wm-row">
+          <label><input type="checkbox" id="wmEnable"> 开启水印</label>
+        </div>
+        <div class="wm-row">
+          <input type="text" id="wmText" placeholder="水印文字，如 @你的ID" value="@ID">
+        </div>
+        <div class="wm-row">
+          <label>大小 <input type="range" id="wmSize" min="10" max="60" value="18"></label>
+        </div>
+        <div class="wm-row">
+          <label>透明度 <input type="range" id="wmAlpha" min="5" max="80" value="30"></label>
+        </div>
+        <div class="wm-row">
+          <label>角度 <input type="range" id="wmAngle" min="-45" max="45" value="-20"></label>
+        </div>
+        <div class="wm-row">
+          <label>密度 <input type="range" id="wmGap" min="60" max="220" value="120"></label>
+        </div>
+        <div class="wm-sub">图标水印（加载后优先于文字）</div>
+        <div class="wm-row">
+          <button id="wmIconBtn">🖼 本地上传图标</button>
+          <button id="wmClearBtn">✖ 清空图标</button>
+          <input type="file" id="wmIconInput" accept="image/*" class="hidden">
+        </div>
+        <div class="wm-row">
+          <input type="text" id="wmIconUrl" placeholder="或粘贴图标图片 URL">
+          <button id="wmUrlLoad">加载</button>
+        </div>
+        <div class="wm-hint" id="wmWarn"></div>
+      </div>
+    </section>
+
+    <!-- 设置抽屉 -->
+    <section class="setting-panel" id="settingPanel">
+      <h3>⚙ 设置 / 备份兜底</h3>
+      <div class="set-row">
+        <button id="importPresetBtn">📥 导入预设 JSON</button>
+        <input type="file" id="importFile" accept=".json" class="hidden">
+        <button id="exportPresetBtn">📤 导出当前预设 JSON</button>
+        <button id="exportHtmlBtn">💾 导出离线网页</button>
+      </div>
+      <div class="status" id="remoteStatus">正在尝试拉取远程预设…</div>
+      <p style="font-size:11px;color:var(--sub);margin-top:8px">
+        说明：本工具仅用于模拟古早互联网图片压缩质感的怀旧整活；水印文字/图标均由使用者自行添加，不内置任何平台官方标识，请勿上传违规低俗内容。
+      </p>
+    </section>
+  </main>
+
+  <!-- 底部画质仓库 -->
+  <section class="panel repo-panel" id="repoPanel">
+    <div class="repo-head">
+      <h3>📚 画质仓库 <span id="repoCount"></span></h3>
+      <button id="repoToggle">▾ 收起</button>
+    </div>
+    <div class="search-row">
+      <input type="text" id="repoSearch" placeholder="🔍 搜索画质名称或简介…" autocomplete="off">
+    </div>
+    <div class="nav-scroll" id="navList"></div>
+  </section>
+
+<footer>
+  <p>📮 反馈邮箱：ycccc1210@163.com</p>
+  <p>🔗 项目仓库：<a href="https://github.com/nancco/intoldphbox" target="_blank" rel="noopener">https://github.com/nancco/intoldphbox</a></p>
+  <p>网站访问异常时，可前往仓库下载离线 HTML 与 presets.json 预设包；欢迎提交 Issue / PR 分享自制画质预设。</p>
+</footer>
+
+<script>
+/* ============================================================
+ * 1. 内置兜底预设（远程拉取失败时使用）
+ * ============================================================ */
+const localPresets = [
+  {
+    id:"wechat-patina", name:"微信电子包浆", category:"📁 互联网转发劣化",
+    desc:"多次微信转发 JPG 压缩，偏青绿、带噪点",
+    renderHandler:"renderWechatPatina",
+    params:[
+      {key:"quality", label:"压缩程度", min:1, max:10, default:4, step:1},
+      {key:"greenShift", label:"绿色偏移", min:0, max:40, default:22, step:1},
+      {key:"noise", label:"噪点强度", min:0, max:30, default:12, step:1, unit:"%"}
+    ]
+  },
+  {
+    id:"tieba-2012", name:"2012 贴吧图床压缩", category:"📁 互联网转发劣化",
+    desc:"早年贴吧服务器缩图，暖黄、低对比",
+    renderHandler:"renderTieba2012",
+    params:[
+      {key:"quality", label:"压缩程度", min:1, max:10, default:5, step:1},
+      {key:"yellowShift", label:"暖黄偏移", min:0, max:40, default:18, step:1}
+    ]
+  },
+  {
+    id:"qzone-old", name:"老 QQ 空间相册", category:"📁 互联网转发劣化",
+    desc:"偏灰黄、低饱和、轻微模糊",
+    renderHandler:"renderQzoneOld",
+    params:[
+      {key:"blur", label:"模糊程度", min:0, max:5, default:2, step:1, unit:"px"},
+      {key:"sat", label:"饱和度", min:20, max:100, default:55, step:1, unit:"%"}
+    ]
+  },
+  {
+    id:"mms", name:"彩信 MMS 低清", category:"📁 互联网转发劣化",
+    desc:"色阶断层、大色块、色彩压缩",
+    renderHandler:"renderMms",
+    params:[
+      {key:"levels", label:"色阶断层", min:2, max:16, default:6, step:1}
+    ]
+  },
+  {
+    id:"flash-shot", name:"Flash 截图", category:"📁 互联网转发劣化",
+    desc:"色阶丢失、偏色、轻微杂点",
+    renderHandler:"renderFlashShot",
+    params:[
+      {key:"shift", label:"偏色强度", min:0, max:30, default:12, step:1}
+    ]
+  },
+  {
+    id:"gba", name:"GBA 掌机屏幕", category:"📁 复古设备屏幕",
+    desc:"16 位色量化 + 屏幕网格",
+    renderHandler:"renderGba",
+    params:[
+      {key:"palette", label:"色彩档位", min:4, max:16, default:8, step:1}
+    ]
+  },
+  {
+    id:"nds", name:"NDS 上下屏", category:"📁 复古设备屏幕",
+    desc:"低色域 + 上下分屏边框",
+    renderHandler:"renderNds",
+    params:[
+      {key:"dim", label:"屏幕压暗", min:0, max:60, default:20, step:1}
+    ]
+  },
+  {
+    id:"ccd-scan", name:"老 CCD 扫描返图", category:"📁 复古设备屏幕",
+    desc:"洋红偏色、扫描线、胶片颗粒",
+    renderHandler:"renderCcdScan",
+    params:[
+      {key:"grain", label:"颗粒强度", min:0, max:30, default:14, step:1, unit:"%"}
+    ]
+  },
+  {
+    id:"abili-danmu", name:"早期 AB 站弹幕截图", category:"📁 复古设备屏幕",
+    desc:"黑边、锯齿、老播放器压缩",
+    renderHandler:"renderAbiliDanmu",
+    params:[
+      {key:"noise", label:"截图噪点", min:0, max:20, default:8, step:1, unit:"%"}
+    ]
+  },
+  {
+    id:"crt", name:"CRT 老显示器", category:"📁 复古设备屏幕",
+    desc:"扫描线、粉偏、边缘压暗",
+    renderHandler:"renderCrt",
+    params:[
+      {key:"scanline", label:"扫描线密度", min:2, max:10, default:5, step:1}
+    ]
+  },
+  {
+    id:"databend", name:"DataBending 数据崩坏", category:"📁 畸变 & 损坏艺术",
+    desc:"行错位、色彩拉丝崩坏",
+    renderHandler:"renderDatabend",
+    params:[
+      {key:"offset", label:"错位强度", min:0, max:30, default:12, step:1}
+    ]
+  },
+  {
+    id:"weirdcore-cam", name:"Weirdcore 监控录像", category:"📁 畸变 & 损坏艺术",
+    desc:"监控噪点、暗角、时间码",
+    renderHandler:"renderWeirdcoreCam",
+    params:[
+      {key:"noise", label:"监控噪点", min:0, max:30, default:18, step:1, unit:"%"}
+    ]
+  },
+  {
+    id:"chroma-shift", name:"色彩错位拉丝", category:"📁 畸变 & 损坏艺术",
+    desc:"RGB 通道分离横向错位",
+    renderHandler:"renderChromaShift",
+    params:[
+      {key:"shift", label:"错位距离", min:0, max:20, default:6, step:1, unit:"px"}
+    ]
+  },
+  {
+    id:"vhs", name:"VHS 录像带损伤", category:"📁 畸变 & 损坏艺术",
+    desc:"水平撕裂、跟踪线、磁带噪点",
+    renderHandler:"renderVhs",
+    params:[
+      {key:"tear", label:"撕裂强度", min:0, max:10, default:4, step:1}
+    ]
+  },
+
+  /* —— 互联网转发劣化（补充） —— */
+  {
+    id:"weibo-old", name:"早期微博配图", category:"📁 互联网转发劣化",
+    desc:"低清方形、偏灰、压缩块明显",
+    renderHandler:"renderWeiboOld",
+    params:[
+      {key:"quality", label:"压缩程度", min:1, max:10, default:5, step:1},
+      {key:"noise", label:"噪点强度", min:0, max:25, default:8, step:1, unit:"%"}
+    ]
+  },
+  {
+    id:"qq-avatar", name:"老 QQ 头像缩略图", category:"📁 互联网转发劣化",
+    desc:"极小方形拉伸、色断层、糊成一团",
+    renderHandler:"renderQqAvatar",
+    params:[
+      {key:"size", label:"缩略尺寸", min:15, max:50, default:25, step:5},
+      {key:"levels", label:"色阶断层", min:3, max:12, default:6, step:1}
+    ]
+  },
+  {
+    id:"bbs-repost", name:"论坛附件多次转存", category:"📁 互联网转发劣化",
+    desc:"反复搬运压缩，偏蓝色调、低对比",
+    renderHandler:"renderBbsRepost",
+    params:[
+      {key:"passes", label:"转存次数", min:1, max:5, default:3, step:1},
+      {key:"blueShift", label:"蓝色偏移", min:0, max:30, default:12, step:1}
+    ]
+  },
+  {
+    id:"mail-thumb", name:"邮箱附件缩略图", category:"📁 互联网转发劣化",
+    desc:"超小预览图、色断层、灰蒙",
+    renderHandler:"renderMailThumb",
+    params:[
+      {key:"levels", label:"色阶断层", min:3, max:12, default:5, step:1}
+    ]
+  },
+  {
+    id:"moments-square", name:"早期朋友圈小图", category:"📁 互联网转发劣化",
+    desc:"方形居中裁切、低分辨率、偏灰绿",
+    renderHandler:"renderMomentsSquare",
+    params:[
+      {key:"blur", label:"模糊程度", min:0, max:5, default:1, step:1, unit:"px"}
+    ]
+  },
+  {
+    id:"bbs-broken", name:"BBS 裂图占位", category:"📁 互联网转发劣化",
+    desc:"图床外链失效，灰底碎块占位氛围",
+    renderHandler:"renderBbsBroken",
+    params:[
+      {key:"broken", label:"破碎程度", min:0, max:100, default:60, step:5, unit:"%"}
+    ]
+  },
+
+  /* —— 复古设备屏幕（补充） —— */
+  {
+    id:"webcam-cam", name:"网吧摄像头截图", category:"📁 复古设备屏幕",
+    desc:"320×240 灰蒙偏绿、强颗粒、暗角",
+    renderHandler:"renderWebcamCam",
+    params:[
+      {key:"grain", label:"颗粒强度", min:0, max:30, default:18, step:1, unit:"%"},
+      {key:"green", label:"绿色偏色", min:0, max:30, default:10, step:1}
+    ]
+  },
+  {
+    id:"polaroid", name:"拍立得宝丽来", category:"📁 复古设备屏幕",
+    desc:"白边框、褪色、边缘漏光、暖黄",
+    renderHandler:"renderPolaroid",
+    params:[
+      {key:"fade", label:"褪色程度", min:0, max:60, default:30, step:1, unit:"%"},
+      {key:"border", label:"白边宽度", min:5, max:40, default:22, step:1, unit:"px"}
+    ]
+  },
+  {
+    id:"psp-screen", name:"PSP 掌机屏幕", category:"📁 复古设备屏幕",
+    desc:"低色域 480×272、屏幕网格、轻微拖影",
+    renderHandler:"renderPspScreen",
+    params:[
+      {key:"dim", label:"屏幕压暗", min:0, max:50, default:15, step:1}
+    ]
+  },
+  {
+    id:"android-tn", name:"早期安卓 TN 屏", category:"📁 复古设备屏幕",
+    desc:"偏黄绿、灰阶发灰、低饱和、轻微模糊",
+    renderHandler:"renderAndroidTn",
+    params:[
+      {key:"tint", label:"黄绿偏色", min:0, max:30, default:12, step:1}
+    ]
+  },
+  {
+    id:"nokia-screen", name:"诺基亚功能机屏", category:"📁 复古设备屏幕",
+    desc:"低色阶量化、大像素颗粒、单色倾向",
+    renderHandler:"renderNokiaScreen",
+    params:[
+      {key:"levels", label:"色彩档位", min:2, max:8, default:4, step:1}
+    ]
+  },
+  {
+    id:"scan-photo", name:"扫描仪照片", category:"📁 复古设备屏幕",
+    desc:"横向扫描条纹、偏色、折痕感",
+    renderHandler:"renderScanPhoto",
+    params:[
+      {key:"stripe", label:"条纹密度", min:2, max:12, default:6, step:1}
+    ]
+  },
+  {
+    id:"tv-snow", name:"老式电视雪花", category:"📁 复古设备屏幕",
+    desc:"天线雪花噪点、水平滚动条、色偏",
+    renderHandler:"renderTvSnow",
+    params:[
+      {key:"snow", label:"雪花强度", min:0, max:40, default:22, step:1, unit:"%"}
+    ]
+  },
+  {
+    id:"film-old", name:"老胶片泛黄照片", category:"📁 复古设备屏幕",
+    desc:"暖黄褪色、低对比、霉点水渍、颗粒",
+    renderHandler:"renderFilmOld",
+    params:[
+      {key:"fade", label:"褪色程度", min:0, max:50, default:25, step:1, unit:"%"},
+      {key:"stain", label:"霉点水渍", min:0, max:30, default:12, step:1}
+    ]
+  },
+
+  /* —— 畸变 & 损坏艺术（补充） —— */
+  {
+    id:"disc-scratch", name:"光盘划痕读取错误", category:"📁 畸变 & 损坏艺术",
+    desc:"弧形/直线划痕、局部色崩、噪点",
+    renderHandler:"renderDiscScratch",
+    params:[
+      {key:"scratch", label:"划痕数量", min:0, max:20, default:8, step:1}
+    ]
+  },
+  {
+    id:"jpeg-blocks", name:"8×8 压缩块马赛克", category:"📁 畸变 & 损坏艺术",
+    desc:"JPEG 块效应放大，按块取平均色填充",
+    renderHandler:"renderJpegBlocks",
+    params:[
+      {key:"block", label:"块大小", min:4, max:24, default:8, step:2, unit:"px"}
+    ]
+  },
+  {
+    id:"signal-tear", name:"信号行频撕裂", category:"📁 畸变 & 损坏艺术",
+    desc:"多行水平错位 + 色跳变条带",
+    renderHandler:"renderSignalTear",
+    params:[
+      {key:"tear", label:"撕裂强度", min:0, max:12, default:6, step:1}
+    ]
+  },
+  {
+    id:"low-fps", name:"抽帧低帧率", category:"📁 畸变 & 损坏艺术",
+    desc:"相邻行复制重复，静态拖影感",
+    renderHandler:"renderLowFps",
+    params:[
+      {key:"frame", label:"重复条数", min:1, max:8, default:3, step:1}
+    ]
+  },
+  {
+    id:"photo-damage", name:"实体老照片损伤", category:"📁 畸变 & 损坏艺术",
+    desc:"折痕白线、水渍暗斑、边角磨损、霉点",
+    renderHandler:"renderPhotoDamage",
+    params:[
+      {key:"damage", label:"损伤程度", min:0, max:30, default:12, step:1}
+    ]
+  },
+  {
+    id:"forum-signature", name:"论坛签名档", category:"📁 畸变 & 损坏艺术",
+    desc:"窄横幅小图、复古配色、低清压缩",
+    renderHandler:"renderForumSignature",
+    params:[
+      {key:"height", label:"横幅占比", min:20, max:60, default:35, step:5}
+    ]
+  }
+];
+
+/* ============================================================
+ * 2. 通用图像辅助函数
+ * ============================================================ */
+function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function imgToCanvas(img){const c=makeCanvas(img.width,img.height);c.getContext('2d').drawImage(img,0,0);return c;}
+function decodeDataURL(url){
+  return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
+}
+// 多次 JPEG 重压缩（模拟转发累积损伤），返回压缩后的 canvas
+async function jpegLoop(img, times, quality){
+  let cur=img;
+  for(let n=0;n<times;n++){
+    const c=makeCanvas(cur.width,cur.height);
+    c.getContext('2d').drawImage(cur,0,0);
+    const q=Math.max(0.12, quality - n*0.07);
+    cur=await decodeDataURL(c.toDataURL('image/jpeg',q));
+  }
+  return imgToCanvas(cur);
+}
+// 低分辨率重采样（块状缩图感）
+function resample(img, scale){
+  const w=Math.max(2,(img.width*scale)|0), h=Math.max(2,(img.height*scale)|0);
+  const small=makeCanvas(w,h);
+  small.getContext('2d').drawImage(img,0,0,w,h);
+  const big=makeCanvas(img.width,img.height);
+  const b=big.getContext('2d');
+  b.imageSmoothingEnabled=true;
+  b.drawImage(small,0,0,img.width,img.height);
+  return big;
+}
+function quantizeData(d, levels){
+  for(let i=0;i<d.length;i+=4){
+    d[i]=Math.round(d[i]/255*levels)/levels*255;
+    d[i+1]=Math.round(d[i+1]/255*levels)/levels*255;
+    d[i+2]=Math.round(d[i+2]/255*levels)/levels*255;
+  }
+}
+function addGrain(d, amount){
+  if(amount<=0) return;
+  const a=amount/100*40;
+  for(let i=0;i<d.length;i+=4){
+    const g=(Math.random()-.5)*a;
+    d[i]+=g;d[i+1]+=g;d[i+2]+=g;
+  }
+}
+function clamp(v){return v<0?0:v>255?255:v;}
+
+/* ============================================================
+ * 3. 渲染函数注册表
+ * ============================================================ */
+const renderMap = {
+  /* —— 互联网转发劣化 —— */
+  async renderWechatPatina(ctx, img, p){
+    const times = 1 + Math.round(p.quality*0.5);
+    const c = await jpegLoop(img, times, 0.55);
+    ctx.drawImage(c,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i+1]=clamp(d.data[i+1]+p.greenShift);
+      d.data[i+2]=clamp(d.data[i+2]+p.greenShift*0.6);
+    }
+    addGrain(d.data, p.noise);
+    ctx.putImageData(d,0,0);
+  },
+
+  async renderTieba2012(ctx, img, p){
+    const small = resample(img, 0.6);
+    const c = await jpegLoop(small, 2, 0.6);
+    ctx.drawImage(c,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=clamp(d.data[i]+p.yellowShift);
+      d.data[i+1]=clamp(d.data[i+1]+p.yellowShift*0.7);
+      d.data[i]=(d.data[i]-128)*0.85+128;
+      d.data[i+1]=(d.data[i+1]-128)*0.85+128;
+      d.data[i+2]=(d.data[i+2]-128)*0.85+128;
+    }
+    addGrain(d.data, 6);
+    ctx.putImageData(d,0,0);
+  },
+
+  renderQzoneOld(ctx, img, p){
+    ctx.filter=`blur(${p.blur}px) saturate(${p.sat}%)`;
+    ctx.drawImage(img,0,0);
+    ctx.filter="none";
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=clamp(d.data[i]+8);
+      d.data[i+1]=clamp(d.data[i+1]+6);
+      d.data[i+2]=clamp(d.data[i+2]-4);
+    }
+    addGrain(d.data,5);
+    ctx.putImageData(d,0,0);
+  },
+
+  async renderMms(ctx, img, p){
+    const small=resample(img,0.35);
+    ctx.drawImage(small,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,p.levels);
+    addGrain(d.data,8);
+    ctx.putImageData(d,0,0);
+  },
+
+  renderFlashShot(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,12);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i+1]=clamp(d.data[i+1]+p.shift);
+      if(Math.random()<0.03) d.data[i+2]=(Math.random()*255)|0;
+    }
+    ctx.putImageData(d,0,0);
+  },
+
+  /* —— 复古设备屏幕 —— */
+  renderGba(ctx, img, p){
+    const c=resample(img,0.75);
+    ctx.drawImage(c,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,p.palette);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i+1]=clamp(d.data[i+1]*1.05);
+      d.data[i]=clamp(d.data[i]*0.9);
+    }
+    ctx.putImageData(d,0,0);
+    ctx.fillStyle="rgba(0,0,0,0.15)";
+    for(let y=0;y<img.height;y+=3) ctx.fillRect(0,y,img.width,1);
+    for(let x=0;x<img.width;x+=3) ctx.fillRect(x,0,1,img.height);
+  },
+
+  renderNds(ctx, img, p){
+    ctx.fillStyle="#000";ctx.fillRect(0,0,img.width,img.height);
+    const gap=12, h=(img.height-gap)/2;
+    const top=makeCanvas(img.width,h);
+    top.getContext('2d').drawImage(img,0,0,img.width,h);
+    ctx.drawImage(top,0,0);
+    const bot=makeCanvas(img.width,h);
+    bot.getContext('2d').drawImage(img,0,0,img.width,h);
+    ctx.drawImage(bot,0,h+gap);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=clamp(d.data[i]-p.dim);
+      d.data[i+1]=clamp(d.data[i+1]-p.dim);
+      d.data[i+2]=clamp(d.data[i+2]-p.dim);
+    }
+    quantizeData(d.data,10);
+    ctx.putImageData(d,0,0);
+  },
+
+  renderCcdScan(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=clamp(d.data[i]+10);
+      d.data[i+2]=clamp(d.data[i+2]+6);
+    }
+    addGrain(d.data,p.grain);
+    ctx.putImageData(d,0,0);
+    ctx.fillStyle="rgba(0,0,0,0.08)";
+    for(let y=0;y<img.height;y+=4) ctx.fillRect(0,y,img.width,1);
+    const g=ctx.createRadialGradient(img.width/2,img.height/2,img.width/3,img.width/2,img.height/2,img.width/1.1);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0.3)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,img.width,img.height);
+  },
+
+  renderAbiliDanmu(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    ctx.fillStyle="#000";
+    ctx.fillRect(0,0,img.width,14);
+    ctx.fillRect(0,img.height-14,img.width,14);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    addGrain(d.data,p.noise);
+    quantizeData(d.data,18);
+    ctx.putImageData(d,0,0);
+  },
+
+  renderCrt(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=clamp(d.data[i]+8);
+      d.data[i+1]=clamp(d.data[i+1]-4);
+    }
+    ctx.putImageData(d,0,0);
+    ctx.fillStyle="rgba(0,0,0,0.2)";
+    for(let y=0;y<img.height;y+=p.scanline) ctx.fillRect(0,y,img.width,1);
+    ctx.fillStyle="rgba(255,0,0,0.05)";
+    for(let x=0;x<img.width;x+=3) ctx.fillRect(x,0,1,img.height);
+    const g=ctx.createRadialGradient(img.width/2,img.height/2,img.width/4,img.width/2,img.height/2,img.width/1.2);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0.5)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,img.width,img.height);
+  },
+
+  /* —— 畸变 & 损坏艺术 —— */
+  renderDatabend(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    const row=img.width*4;
+    for(let y=0;y<img.height;y++){
+      if(Math.random()<0.18){
+        const off=((Math.random()-.5)*p.offset*4)|0;
+        const start=y*row;
+        const line=d.data.slice(start,start+row);
+        for(let x=0;x<row;x++){
+          d.data[start+x]=line[(x+off+row)%row];
+        }
+      }
+    }
+    for(let i=0;i<d.data.length;i+=4){
+      if(Math.random()<0.02){
+        [d.data[i],d.data[i+1]]=[d.data[i+1],d.data[i]];
+      }
+    }
+    ctx.putImageData(d,0,0);
+  },
+
+  renderWeirdcoreCam(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      const g=d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11;
+      d.data[i]=clamp(g*0.85+d.data[i]*0.15);
+      d.data[i+1]=clamp(g*0.85+d.data[i+1]*0.15);
+      d.data[i+2]=clamp(g*0.85+d.data[i+2]*0.15);
+    }
+    addGrain(d.data,p.noise);
+    ctx.putImageData(d,0,0);
+    ctx.fillStyle="rgba(0,0,0,0.1)";
+    for(let y=0;y<img.height;y+=2) ctx.fillRect(0,y,img.width,1);
+    const g=ctx.createRadialGradient(img.width/2,img.height/2,img.width/3,img.width/2,img.height/2,img.width/1.1);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0.6)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,img.width,img.height);
+    ctx.fillStyle="rgba(255,255,255,0.75)";
+    ctx.font="12px monospace";
+    ctx.fillText("CAM 01 · 2008-06-13 23:47",10,img.height-10);
+  },
+
+  renderChromaShift(ctx, img, p){
+    const w=img.width,h=img.height;
+    ctx.clearRect(0,0,w,h);
+    const base=imgToCanvas(img);
+    const bctx=base.getContext('2d');
+    const bd=bctx.getImageData(0,0,w,h);
+    const channels=[makeCanvas(w,h),makeCanvas(w,h),makeCanvas(w,h)];
+    channels.forEach((ch,ci)=>{
+      const c=ch.getContext('2d');
+      const id=c.createImageData(w,h);
+      for(let i=0;i<bd.data.length;i+=4){
+        id.data[i]=bd.data[i+ci];
+        id.data[i+1]=bd.data[i+ci];
+        id.data[i+2]=bd.data[i+ci];
+        id.data[i+3]=255;
+      }
+      c.putImageData(id,0,0);
+    });
+    const off=p.shift;
+    ctx.globalCompositeOperation="lighter";
+    ctx.globalAlpha=0.9;
+    ctx.drawImage(channels[0],-off,0);
+    ctx.drawImage(channels[1],0,0);
+    ctx.drawImage(channels[2],off,0);
+    ctx.globalCompositeOperation="source-over";
+    ctx.globalAlpha=1;
+  },
+
+  renderVhs(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    for(let t=0;t<p.tear;t++){
+      const y=(Math.random()*img.height)|0;
+      const h=2+((Math.random()*6)|0);
+      const off=((Math.random()-.5)*20)|0;
+      const strip=ctx.getImageData(0,y,img.width,h);
+      ctx.putImageData(strip,off,y);
+    }
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    addGrain(d.data,6);
+    for(let i=0;i<d.data.length;i+=4){
+      if(Math.random()<0.05){
+        d.data[i+1]+=(Math.random()-.5)*16;
+      }
+    }
+    ctx.putImageData(d,0,0);
+    for(let n=0;n<3;n++){
+      const y=(Math.random()*img.height)|0;
+      ctx.fillStyle=`rgba(255,255,255,${0.04+Math.random()*0.06})`;
+      ctx.fillRect(0,y,img.width,2);
+    }
+    ctx.fillStyle="rgba(255,255,255,0.06)";
+    for(let y=0;y<img.height;y+=12) ctx.fillRect(0,y,img.width,1);
+  },
+
+  /* —— 互联网转发劣化（补充） —— */
+  async renderWeiboOld(ctx, img, p){
+    const small=resample(img,0.6);
+    const c=await jpegLoop(small,1+Math.round(p.quality*0.4),0.6);
+    ctx.drawImage(c,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      const g=d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11;
+      d.data[i]=g*0.35+d.data[i]*0.65;
+      d.data[i+1]=g*0.35+d.data[i+1]*0.65;
+      d.data[i+2]=g*0.35+d.data[i+2]*0.65;
+    }
+    addGrain(d.data,p.noise);
+    ctx.putImageData(d,0,0);
+  },
+  renderQqAvatar(ctx, img, p){
+    const side=Math.min(img.width,img.height);
+    const sx=(img.width-side)/2, sy=(img.height-side)/2;
+    const small=makeCanvas(p.size,p.size);
+    small.getContext('2d').drawImage(img,sx,sy,side,side,0,0,p.size,p.size);
+    const big=makeCanvas(img.width,img.height);
+    const bc=big.getContext('2d');
+    bc.imageSmoothingEnabled=false;
+    bc.drawImage(small,0,0,img.width,img.height);
+    ctx.drawImage(big,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,p.levels);
+    ctx.putImageData(d,0,0);
+  },
+  async renderBbsRepost(ctx, img, p){
+    const c=await jpegLoop(img,p.passes,0.55);
+    ctx.drawImage(c,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i+2]=clamp(d.data[i+2]+p.blueShift);
+      d.data[i]=(d.data[i]-128)*0.8+128;
+      d.data[i+1]=(d.data[i+1]-128)*0.8+128;
+      d.data[i+2]=(d.data[i+2]-128)*0.8+128;
+    }
+    addGrain(d.data,8);
+    ctx.putImageData(d,0,0);
+  },
+  renderMailThumb(ctx, img, p){
+    const small=resample(img,0.3);
+    ctx.drawImage(small,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,p.levels);
+    for(let i=0;i<d.data.length;i+=4){d.data[i]*=0.92;d.data[i+1]*=0.92;d.data[i+2]*=0.92;}
+    ctx.putImageData(d,0,0);
+  },
+  renderMomentsSquare(ctx, img, p){
+    const side=Math.min(img.width,img.height);
+    const sx=(img.width-side)/2, sy=(img.height-side)/2;
+    ctx.filter=`blur(${p.blur}px)`;
+    ctx.drawImage(img,sx,sy,side,side,0,0,img.width,img.height);
+    ctx.filter="none";
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i+1]=clamp(d.data[i+1]+6);
+      d.data[i+2]=clamp(d.data[i+2]-4);
+    }
+    ctx.putImageData(d,0,0);
+  },
+  renderBbsBroken(ctx, img, p){
+    ctx.fillStyle="#3a3a3a";ctx.fillRect(0,0,img.width,img.height);
+    const scale=0.7,w=img.width*scale,h=img.height*scale;
+    ctx.drawImage(img,(img.width-w)/2,(img.height-h)/2,w,h);
+    const n=Math.round(p.broken/100*40);
+    for(let k=0;k<n;k++){
+      const bw=10+Math.random()*40,bh=8+Math.random()*30;
+      const x=Math.random()*img.width,y=Math.random()*img.height;
+      ctx.fillStyle=`rgba(58,58,58,${0.5+Math.random()*0.5})`;
+      ctx.fillRect(x,y,bw,bh);
+    }
+    ctx.fillStyle="rgba(200,200,200,0.6)";
+    ctx.font="12px sans-serif";
+    ctx.fillText("图片加载失败",12,img.height-12);
+  },
+
+  /* —— 复古设备屏幕（补充） —— */
+  renderWebcamCam(ctx, img, p){
+    const small=resample(img,0.5);
+    ctx.drawImage(small,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      const g=d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11;
+      d.data[i]=g*0.25+d.data[i]*0.75;
+      d.data[i+1]=g*0.25+d.data[i+1]*0.75+p.green;
+      d.data[i+2]=g*0.25+d.data[i+2]*0.75;
+    }
+    addGrain(d.data,p.grain);
+    ctx.putImageData(d,0,0);
+    const g=ctx.createRadialGradient(img.width/2,img.height/2,img.width/3,img.width/2,img.height/2,img.width/1.1);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0.5)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,img.width,img.height);
+  },
+  renderPolaroid(ctx, img, p){
+    ctx.fillStyle="#f5f2ea";ctx.fillRect(0,0,img.width,img.height);
+    const b=p.border;
+    ctx.drawImage(img,b,b,img.width-b*2,img.height-b*2-10);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    const f=p.fade/100;
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=d.data[i]*(1-f)+255*f*0.9;
+      d.data[i+1]=d.data[i+1]*(1-f)+245*f*0.9;
+      d.data[i+2]=d.data[i+2]*(1-f)+220*f*0.9;
+    }
+    addGrain(d.data,6);
+    ctx.putImageData(d,0,0);
+    const lg=ctx.createRadialGradient(img.width/2,img.height/2,img.width/3,img.width/2,img.height/2,img.width/1.05);
+    lg.addColorStop(0,"rgba(0,0,0,0)");lg.addColorStop(1,"rgba(255,230,180,0.25)");
+    ctx.fillStyle=lg;ctx.fillRect(0,0,img.width,img.height);
+  },
+  renderPspScreen(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,12);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=clamp(d.data[i]-p.dim);
+      d.data[i+1]=clamp(d.data[i+1]-p.dim);
+      d.data[i+2]=clamp(d.data[i+2]-p.dim);
+    }
+    ctx.putImageData(d,0,0);
+    ctx.fillStyle="rgba(0,0,0,0.12)";
+    for(let y=0;y<img.height;y+=3)ctx.fillRect(0,y,img.width,1);
+    for(let x=0;x<img.width;x+=3)ctx.fillRect(x,0,1,img.height);
+  },
+  renderAndroidTn(ctx, img, p){
+    ctx.filter="blur(1px) saturate(70%)";
+    ctx.drawImage(img,0,0);
+    ctx.filter="none";
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i+1]=clamp(d.data[i+1]+p.tint);
+      d.data[i+2]=clamp(d.data[i+2]-p.tint*0.5);
+      const g=d.data[i]*0.3+d.data[i+1]*0.59+d.data[i+2]*0.11;
+      d.data[i]=g*0.2+d.data[i]*0.8;
+      d.data[i+1]=g*0.2+d.data[i+1]*0.8;
+      d.data[i+2]=g*0.2+d.data[i+2]*0.8;
+    }
+    ctx.putImageData(d,0,0);
+  },
+  renderNokiaScreen(ctx, img, p){
+    const small=resample(img,0.5);
+    ctx.drawImage(small,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,p.levels);
+    ctx.putImageData(d,0,0);
+    ctx.fillStyle="rgba(0,0,0,0.2)";
+    for(let y=0;y<img.height;y+=4)ctx.fillRect(0,y,img.width,1);
+    for(let x=0;x<img.width;x+=4)ctx.fillRect(x,0,1,img.height);
+  },
+  renderScanPhoto(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let i=0;i<d.data.length;i+=4){d.data[i+1]+=4;d.data[i+2]-=4;}
+    ctx.putImageData(d,0,0);
+    ctx.fillStyle="rgba(0,0,0,0.1)";
+    for(let y=0;y<img.height;y+=p.stripe)ctx.fillRect(0,y,img.width,1);
+    ctx.strokeStyle="rgba(255,255,255,0.25)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(img.width*0.3,0);ctx.lineTo(img.width*0.35,img.height);ctx.stroke();
+  },
+  renderTvSnow(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    addGrain(d.data,p.snow);
+    for(let i=0;i<d.data.length;i+=4){d.data[i+1]+=6;d.data[i+2]-=4;}
+    ctx.putImageData(d,0,0);
+    for(let n=0;n<2;n++){
+      const y=(Math.random()*img.height)|0;
+      ctx.fillStyle="rgba(255,255,255,0.08)";
+      ctx.fillRect(0,y,img.width,3);
+    }
+  },
+  renderFilmOld(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    const f=p.fade/100;
+    for(let i=0;i<d.data.length;i+=4){
+      d.data[i]=clamp(d.data[i]*(1-f*0.5)+40*f);
+      d.data[i+1]=clamp(d.data[i+1]*(1-f*0.5)+25*f);
+      d.data[i+2]=clamp(d.data[i+2]*(1-f*0.6)-10*f);
+    }
+    addGrain(d.data,10);
+    ctx.putImageData(d,0,0);
+    for(let k=0;k<p.stain;k++){
+      const x=Math.random()*img.width,y=Math.random()*img.height,r=2+Math.random()*10;
+      ctx.fillStyle=`rgba(60,45,20,${0.05+Math.random()*0.12})`;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+    const g=ctx.createRadialGradient(img.width/2,img.height/2,img.width/3,img.width/2,img.height/2,img.width/1.1);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(40,25,0,0.4)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,img.width,img.height);
+  },
+
+  /* —— 畸变 & 损坏艺术（补充） —— */
+  renderDiscScratch(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let k=0;k<p.scratch;k++){
+      const x0=Math.random()*img.width,y0=Math.random()*img.height;
+      const len=20+Math.random()*60,ang=Math.random()*Math.PI;
+      for(let s=0;s<len;s++){
+        const x=(x0+Math.cos(ang)*s)|0, y=(y0+Math.sin(ang)*s)|0;
+        if(x<0||x>=img.width||y<0||y>=img.height)continue;
+        const idx=(y*img.width+x)*4;
+        d.data[idx]=clamp(d.data[idx]+40);
+        d.data[idx+1]=clamp(d.data[idx+1]+40);
+        d.data[idx+2]=clamp(d.data[idx+2]+40);
+      }
+    }
+    for(let k=0;k<6;k++){
+      const x=(Math.random()*img.width)|0,y=(Math.random()*img.height)|0;
+      const idx=(y*img.width+x)*4;
+      [d.data[idx],d.data[idx+1],d.data[idx+2]]=[d.data[idx+1],d.data[idx+2],d.data[idx]];
+    }
+    ctx.putImageData(d,0,0);
+  },
+  renderJpegBlocks(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    const b=p.block;
+    for(let y=0;y<img.height;y+=b){
+      for(let x=0;x<img.width;x+=b){
+        let r=0,g=0,bl=0,n=0;
+        for(let yy=y;yy<Math.min(y+b,img.height);yy++){
+          for(let xx=x;xx<Math.min(x+b,img.width);xx++){
+            const idx=(yy*img.width+xx)*4;
+            r+=d.data[idx];g+=d.data[idx+1];bl+=d.data[idx+2];n++;
+          }
+        }
+        r/=n;g/=n;bl/=n;
+        for(let yy=y;yy<Math.min(y+b,img.height);yy++){
+          for(let xx=x;xx<Math.min(x+b,img.width);xx++){
+            const idx=(yy*img.width+xx)*4;
+            d.data[idx]=r;d.data[idx+1]=g;d.data[idx+2]=bl;
+          }
+        }
+      }
+    }
+    ctx.putImageData(d,0,0);
+  },
+  renderSignalTear(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    for(let t=0;t<p.tear;t++){
+      const y=(Math.random()*img.height)|0;
+      const h=2+((Math.random()*8)|0);
+      const off=((Math.random()-.5)*30)|0;
+      const strip=ctx.getImageData(0,y,img.width,h);
+      ctx.putImageData(strip,off,y);
+    }
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    for(let k=0;k<p.tear;k++){
+      const y=(Math.random()*img.height)|0;
+      const tint=Math.random()*40-20;
+      for(let x=0;x<img.width;x++){
+        const i=(y*img.width+x)*4;
+        d.data[i]=clamp(d.data[i]+tint);
+        d.data[i+1]=clamp(d.data[i+1]-tint);
+      }
+    }
+    ctx.putImageData(d,0,0);
+  },
+  renderLowFps(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    const row=img.width*4, f=p.frame;
+    for(let y=0;y<img.height;y+=f){
+      const src=d.data.slice(y*row,(y+1)*row);
+      for(let r=1;r<f&&y+r<img.height;r++){
+        for(let x=0;x<row;x++){d.data[(y+r)*row+x]=src[x];}
+      }
+    }
+    ctx.putImageData(d,0,0);
+  },
+  renderPhotoDamage(ctx, img, p){
+    ctx.drawImage(img,0,0);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    addGrain(d.data,p.damage/2);
+    ctx.putImageData(d,0,0);
+    ctx.strokeStyle="rgba(255,255,255,0.3)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,img.height*0.5);ctx.lineTo(img.width,img.height*0.52);ctx.stroke();
+    for(let k=0;k<p.damage;k++){
+      const x=Math.random()*img.width,y=Math.random()*img.height,r=3+Math.random()*12;
+      ctx.fillStyle=`rgba(50,40,20,${0.04+Math.random()*0.1})`;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+    const g=ctx.createRadialGradient(img.width/2,img.height/2,img.width/3,img.width/2,img.height/2,img.width/1.05);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(30,20,10,0.5)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,img.width,img.height);
+  },
+  renderForumSignature(ctx, img, p){
+    const h=img.height*p.height/100;
+    ctx.fillStyle="#000";ctx.fillRect(0,0,img.width,img.height);
+    const small=makeCanvas(img.width,h);
+    small.getContext('2d').drawImage(img,0,0,img.width,h);
+    ctx.drawImage(small,0,(img.height-h)/2);
+    const d=ctx.getImageData(0,0,img.width,img.height);
+    quantizeData(d.data,10);
+    addGrain(d.data,6);
+    ctx.putImageData(d,0,0);
+  }
+};
+
+/* ============================================================
+ * 3. 状态 & DOM
+ * ============================================================ */
+let presets = JSON.parse(JSON.stringify(localPresets));
+let currentImg = null;
+let activePresetId = null;
+let wmIconImg = null;
+
+const $ = id => document.getElementById(id);
+const navList=$("navList"), canvas=$("imgCanvas"), ctx=canvas.getContext("2d");
+const origCanvas=$("origCanvas"), origCtx=origCanvas.getContext("2d");
+const compareWrap=$("compareWrap"), divider=$("divider"), compareToggle=$("compareToggle");
+const paramPanel=$("paramPanel"), settingPanel=$("settingPanel"), remoteStatus=$("remoteStatus");
+const presetIntro=$("presetIntro"), repoPanel=$("repoPanel"), repoToggle=$("repoToggle"), repoCount=$("repoCount"), repoSearch=$("repoSearch");
+let comparePos=50;
+
+/* ---------- 菜单渲染 ---------- */
+const collapsedCats=new Set();
+function renderMenu(){
+  navList.innerHTML="";
+  const kw=(repoSearch.value||"").trim().toLowerCase();
+  const match=p=>!kw||(p.name+p.desc+p.category).toLowerCase().includes(kw);
+  const cats={};
+  presets.forEach(p=>{if(match(p)){(cats[p.category]=cats[p.category]||[]).push(p);}});
+  const catKeys=Object.keys(cats);
+  let matched=0;
+  if(!catKeys.length){
+    navList.innerHTML=`<p class="repo-empty">没有匹配「${repoSearch.value.trim()}」的画质</p>`;
+    repoCount.textContent=`（0/${presets.length}）`;
+    return;
+  }
+  catKeys.forEach(cat=>{
+    matched+=cats[cat].length;
+    const isCollapsed=!kw&&collapsedCats.has(cat);
+    const catEl=document.createElement("div");
+    catEl.className="cat"+(isCollapsed?" collapsed":"");
+    const title=document.createElement("div");
+    title.className="cat-title";
+    title.innerHTML=`<span>${cat}</span><span class="arrow">${isCollapsed?"▸":"▾"}</span>`;
+    title.onclick=()=>{
+      if(collapsedCats.has(cat)){collapsedCats.delete(cat);}else{collapsedCats.add(cat);}
+      renderMenu();
+    };
+    const body=document.createElement("div");
+    body.className="cat-body";
+    cats[cat].forEach(item=>{
+      const div=document.createElement("div");
+      div.className="preset-item"+(item.id===activePresetId?" active":"");
+      div.innerHTML=`${item.name}<span class="desc">${item.desc}</span>`;
+      div.onclick=()=>selectPreset(item.id);
+      body.appendChild(div);
+    });
+    catEl.appendChild(title);
+    catEl.appendChild(body);
+    navList.appendChild(catEl);
+  });
+  repoCount.textContent=kw?`（${matched}/${presets.length}）`:`（${presets.length}）`;
+}
+
+/* ---------- 参数面板自动生成 ---------- */
+let currentPreset=null;
+function renderParams(preset){
+  paramPanel.innerHTML="";
+  currentPreset=preset;
+  if(!preset){
+    presetIntro.innerHTML='<strong>未选择画质</strong><span>上传图片后，在底部仓库选择一套怀旧画质。</span>';
+    paramPanel.innerHTML='<p class="param-empty">先上传图片，再选择画质预设。</p>';
+    return;
+  }
+  presetIntro.innerHTML=`<strong>${preset.name}</strong><span>${preset.desc||""}</span>`;
+  if(!preset.params||!preset.params.length){
+    paramPanel.innerHTML='<p class="param-empty">该预设无可调参数，直接点选即可。</p>';
+    return;
+  }
+  // 头部：标题 + 重置默认
+  const head=document.createElement("div");
+  head.className="param-head";
+  head.innerHTML=`<h3>${preset.name}</h3><button class="param-reset" id="resetParamsBtn">↺ 重置默认</button>`;
+  head.querySelector("#resetParamsBtn").onclick=resetParams;
+  paramPanel.appendChild(head);
+
+  preset.params.forEach(pr=>{
+    const row=document.createElement("div");
+    row.className="param-row";
+    const unit=pr.unit?` ${pr.unit}`:"";
+    row.innerHTML=`
+      <label>${pr.label}<span class="val" id="val-${pr.key}">${pr.default}${unit}</span></label>
+      <input type="range" data-key="${pr.key}" min="${pr.min}" max="${pr.max}" step="${pr.step}" value="${pr.default}">`;
+    const input=row.querySelector("input");
+    input.oninput=()=>{
+      row.querySelector(`#val-${pr.key}`).textContent=input.value+unit;
+      if(currentImg) runRender();
+    };
+    paramPanel.appendChild(row);
+  });
+}
+
+function resetParams(){
+  if(!currentPreset) return;
+  currentPreset.params.forEach(pr=>{
+    const el=paramPanel.querySelector(`[data-key="${pr.key}"]`);
+    if(el){
+      el.value=pr.default;
+      const unit=pr.unit?` ${pr.unit}`:"";
+      paramPanel.querySelector(`#val-${pr.key}`).textContent=pr.default+unit;
+    }
+  });
+  if(currentImg) runRender();
+}
+
+function selectPreset(id){
+  activePresetId=id;
+  const p=presets.find(x=>x.id===id);
+  if(p){collapsedCats.delete(p.category);}
+  renderMenu(); renderParams(p);
+  if(currentImg) runRender();
+}
+
+/* ---------- 渲染执行 ---------- */
+function getParams(preset){
+  const params={};
+  preset.params.forEach(pr=>{
+    const el=paramPanel.querySelector(`[data-key="${pr.key}"]`);
+    params[pr.key]=el?parseFloat(el.value):pr.default;
+  });
+  return params;
+}
+
+async function runRender(){
+  const preset=presets.find(x=>x.id===activePresetId);
+  if(!preset||!currentImg) return;
+  const handler=renderMap[preset.renderHandler];
+  if(!handler){alert("该渲染器不存在，已跳过");return;}
+  canvas.width=currentImg.width;
+  canvas.height=currentImg.height;
+  await handler(ctx,currentImg,getParams(preset));
+  applyWatermark();
+}
+
+/* ---------- 水印 ---------- */
+function applyWatermark(){
+  if(!$("wmEnable").checked) return;
+  const text=$("wmText").value.trim();
+  const size=+$("wmSize").value, alpha=+$("wmAlpha").value/100;
+  const angle=+$("wmAngle").value*Math.PI/180, gap=+$("wmGap").value;
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.font=`${size}px sans-serif`;
+  ctx.fillStyle="#fff";
+  for(let y=gap/2;y<canvas.height;y+=gap){
+    for(let x=gap/2;x<canvas.width;x+=gap){
+      ctx.save();
+      ctx.translate(x,y);ctx.rotate(angle);
+      if(wmIconImg){ctx.drawImage(wmIconImg,-size/2,-size/2,size,size);}
+      else if(text){ctx.fillText(text,0,0);}
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- 上传图片 ---------- */
+$("uploadBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      currentImg=img;
+      origCanvas.width=img.width;origCanvas.height=img.height;
+      origCtx.drawImage(img,0,0);
+      if(activePresetId)runRender();else{canvas.width=img.width;canvas.height=img.height;ctx.drawImage(img,0,0);}
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(f);
+};
+
+/* ---------- 下载结果 ---------- */
+$("downloadBtn").onclick=()=>{
+  if(!currentImg){alert("还没有上传图片");return;}
+  const format=$("exportFormat").value;
+  const quality=$("exportQuality").value/100;
+  let out=canvas;
+  if(format==="jpeg"){
+    const c=makeCanvas(canvas.width,canvas.height);
+    const cctx=c.getContext('2d');
+    cctx.fillStyle="#ffffff";
+    cctx.fillRect(0,0,c.width,c.height);
+    cctx.drawImage(canvas,0,0);
+    out=c;
+  }
+  const preset=presets.find(x=>x.id===activePresetId);
+  const base=(preset?preset.name:"intoldphbox").replace(/[^\w\u4e00-\u9fa5]+/g,"-");
+  const mime=format==="png"?"image/png":"image/jpeg";
+  const ext=format==="png"?"png":"jpg";
+  try{
+    const a=document.createElement("a");
+    a.href=out.toDataURL(mime,quality);
+    a.download=`${base}.${ext}`;
+    a.click();
+  }catch(err){
+    alert("导出失败：当前图标水印来自跨域链接污染了画布，请改用本地上传图标后再导出。");
+    console.error(err);
+  }
+};
+$("exportFormat").onchange=()=>{
+  const isJpeg=$("exportFormat").value==="jpeg";
+  $("qualityWrap").style.display=isJpeg?"flex":"none";
+};
+$("exportQuality").oninput=()=>{$("qualityVal").textContent=$("exportQuality").value;};
+
+/* ---------- 原图对比滑动 ---------- */
+function updateCompare(pos){
+  comparePos=Math.max(0,Math.min(100,pos));
+  origCanvas.style.clipPath=`inset(0 ${100-comparePos}% 0 0)`;
+  divider.style.left=comparePos+"%";
+}
+let dragging=false;
+function posFromEvent(e){
+  const r=compareWrap.getBoundingClientRect();
+  const x=(e.clientX??(e.touches&&e.touches[0].clientX))-r.left;
+  return x/r.width*100;
+}
+compareWrap.addEventListener("pointerdown",e=>{dragging=true;compareWrap.setPointerCapture(e.pointerId);updateCompare(posFromEvent(e));});
+compareWrap.addEventListener("pointermove",e=>{if(dragging)updateCompare(posFromEvent(e));});
+compareWrap.addEventListener("pointerup",()=>dragging=false);
+compareWrap.addEventListener("pointercancel",()=>dragging=false);
+compareToggle.onclick=()=>{
+  compareWrap.classList.toggle("off");
+  const off=compareWrap.classList.contains("off");
+  compareToggle.textContent=off?"⇆ 开启对比":"⇆ 对比原图";
+};
+updateCompare(comparePos);
+
+/* ---------- 设置抽屉 ---------- */
+$("openSetting").onclick=()=>settingPanel.classList.toggle("open");
+
+/* ---------- 底部仓库总开关 ---------- */
+repoToggle.onclick=()=>{
+  const collapsed=repoPanel.classList.toggle("collapsed");
+  repoToggle.textContent=collapsed?"▸ 展开":"▾ 收起";
+};
+
+/* ---------- 远程预设拉取（静默兜底） ---------- */
+async function loadRemotePresets(){
+  // TODO: 替换为你的 jsdelivr 地址
+  const remoteUrl="https://cdn.jsdelivr.net/gh/yourname/intoldphbox@main/presets.json";
+  try{
+    const res=await fetch(remoteUrl,{signal:AbortSignal.timeout(4000)});
+    if(!res.ok) throw new Error("not ok");
+    const remote=await res.json();
+    if(Array.isArray(remote)){
+      presets=remote.filter(x=>renderMap[x.renderHandler]);
+      remoteStatus.textContent="✅ 远程预设加载成功";
+      renderMenu();
+    }
+  }catch(e){
+    remoteStatus.textContent="⚠️ 远程拉取失败，已使用内置兜底预设";
+  }
+}
+loadRemotePresets();
+
+/* ---------- 导入 / 导出预设 ---------- */
+$("importPresetBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const np=JSON.parse(ev.target.result);
+      if(!Array.isArray(np)) throw new Error("格式不对");
+      const valid=np.filter(item=>renderMap[item.renderHandler]);
+      if(!valid.length) throw new Error("没有可用渲染器");
+      presets=valid; activePresetId=null;
+      renderMenu(); renderParams(null);
+      alert("✅ 预设导入成功！");
+    }catch(err){alert("❌ JSON 解析失败或渲染器不存在");console.error(err);}
+  };
+  reader.readAsText(f);
+};
+$("exportPresetBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify(presets,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="presets.json";a.click();
+  URL.revokeObjectURL(url);
+};
+$("exportHtmlBtn").onclick=()=>{
+  const html="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="intoldphbox-offline.html";a.click();
+  URL.revokeObjectURL(url);
+};
+
+/* ---------- 图标水印：本地 + URL ---------- */
+function setWarn(msg,type){
+  const w=$("wmWarn");
+  w.textContent=msg;
+  w.className="wm-hint"+(type?" "+type:"");
+}
+$("wmIconBtn").onclick=()=>$("wmIconInput").click();
+$("wmIconInput").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{wmIconImg=img;$("wmIconUrl").value="";setWarn("✅ 本地图标已加载","ok");if(currentImg)runRender();};
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(f);
+};
+function loadWmUrl(){
+  const url=$("wmIconUrl").value.trim();
+  if(!url){setWarn("请先输入图片链接","err");return;}
+  const img=new Image();
+  img.crossOrigin="anonymous";
+  img.onload=()=>{wmIconImg=img;setWarn("✅ URL 图标已加载","ok");if(currentImg)runRender();};
+  img.onerror=()=>{wmIconImg=null;setWarn("❌ 加载失败：可能是防盗链/跨域限制，建议下载后本地上传","err");};
+  img.src=url;
+}
+$("wmUrlLoad").onclick=loadWmUrl;
+$("wmIconUrl").addEventListener("keydown",e=>{if(e.key==="Enter")loadWmUrl();});
+$("wmClearBtn").onclick=()=>{
+  wmIconImg=null;$("wmIconUrl").value="";$("wmWarn").textContent="";
+  if(currentImg)runRender();
+};
+
+/* ---------- 水印参数联动 ---------- */
+["wmEnable","wmText","wmSize","wmAlpha","wmAngle","wmGap"].forEach(id=>{
+  $(id).addEventListener("input",()=>{if(currentImg)runRender();});
+});
+
+/* ---------- 仓库搜索 ---------- */
+repoSearch.addEventListener("input",()=>renderMenu());
+
+renderMenu(); renderParams(null);
+</script>
+</body>
+</html>
