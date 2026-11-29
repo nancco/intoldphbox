@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>intoldphbox · 互联网旧照片盒子</title>
+<title>intoldphbox · 互联网怀旧画质盒子</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 :root{--bg:#1b1b1d;--panel:#2a2a2e;--panel2:#35353a;--line:#44444a;--txt:#eee;--sub:#aaa;--ac:#7cf}
@@ -14,6 +14,7 @@ h1 small{font-size:11px;color:var(--sub);font-weight:normal;margin-left:6px}
 button{padding:8px 12px;border:none;border-radius:6px;background:var(--panel2);color:var(--txt);cursor:pointer;font-size:13px}
 button:active{opacity:.8}
 button.primary{background:#3a6ea5}
+button.danger{background:#5a3a3a}
 .stage{display:flex;flex-direction:column;gap:12px}
 .panel{background:var(--panel);padding:12px;border-radius:10px}
 .panel h3{font-size:13px;color:var(--sub);margin-bottom:8px}
@@ -44,7 +45,6 @@ button.primary{background:#3a6ea5}
 .preset-item.active{background:#3a6ea5}
 .preset-item .desc{display:block;font-size:11px;color:var(--sub);margin-top:2px}
 /* 画布区 */
-.stage{display:flex;flex-direction:column;gap:12px}
 .canvas-wrap{background:#111;padding:12px;border-radius:10px;text-align:center}
 #imgCanvas{max-width:100%;max-height:55vh;border-radius:4px}
 .upload-row{margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -75,15 +75,24 @@ button.primary{background:#3a6ea5}
 .param-row input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:#44444a}
 .param-row input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#7cf;border:2px solid #1b1b1d;cursor:pointer}
 .param-empty{color:var(--sub);font-size:12px}
-/* 水印面板 */
+/* 水印面板（多条叠加） */
 .watermark{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
-.wm-row{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap;font-size:13px}
-.wm-sub{font-size:12px;color:var(--sub);margin-top:8px}
+.wm-follow{margin:4px 0 10px;font-size:13px;display:flex;align-items:center;gap:6px}
+.wm-list{display:flex;flex-direction:column;gap:10px}
+.wm-card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.wm-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wm-card-head select{padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#222;color:var(--txt);font-size:12px}
+.wm-card-head label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px}
+.wm-del{margin-left:auto;padding:5px 10px;font-size:12px}
+.wm-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.wm-row input[type=text]{flex:1;min-width:120px;padding:7px;border-radius:6px;border:1px solid var(--line);background:#222;color:var(--txt)}
+.wm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-size:12px;color:var(--sub)}
+.wm-grid label{display:flex;flex-direction:column;gap:3px}
+.wm-grid input[type=range]{width:100%}
+.wm-add-row{margin-top:10px}
 .wm-hint{font-size:11px;margin-top:4px;min-height:14px}
 .wm-hint.err{color:#e88}
 .wm-hint.ok{color:#8e8}
-.wm-row input[type=text]{flex:1;min-width:120px;padding:7px;border-radius:6px;border:1px solid var(--line);background:#222;color:var(--txt)}
-.wm-row input[type=range]{width:100%}
 /* 设置抽屉 */
 .setting-panel{display:none;margin-top:12px;background:var(--panel);padding:14px;border-radius:10px}
 .setting-panel.open{display:block}
@@ -104,7 +113,7 @@ footer a{color:var(--ac);text-decoration:none}
 <body>
 
 <header>
-  <h1>📦 intoldphbox<small>互联网旧照片盒子 </small></h1>
+  <h1>📦 intoldphbox<small>互联网怀旧画质盒子</small></h1>
   <button id="openSetting">⚙ 设置</button>
 </header>
 
@@ -114,7 +123,7 @@ footer a{color:var(--ac);text-decoration:none}
       <div class="upload-row">
         <button id="uploadBtn" class="primary">📷 选择原图片</button>
         <button id="compareToggle" class="primary">⇆ 对比原图</button>
-        <button id="downloadBtn">⬇ 导出图片</button>
+        <button id="downloadBtn">⬇导出图片</button>
         <input type="file" id="fileInput" accept="image/*" class="hidden">
       </div>
       <div class="export-row">
@@ -145,34 +154,11 @@ footer a{color:var(--ac);text-decoration:none}
       <div class="params" id="paramPanel"></div>
 
       <div class="watermark">
-        <h3>🖋 水印（可选 · 文字/图标由你自己添加）</h3>
-        <div class="wm-row">
-          <label><input type="checkbox" id="wmEnable"> 开启水印</label>
-        </div>
-        <div class="wm-row">
-          <input type="text" id="wmText" placeholder="水印文字，如 @你的ID" value="@ID">
-        </div>
-        <div class="wm-row">
-          <label>大小 <input type="range" id="wmSize" min="10" max="60" value="18"></label>
-        </div>
-        <div class="wm-row">
-          <label>透明度 <input type="range" id="wmAlpha" min="5" max="80" value="30"></label>
-        </div>
-        <div class="wm-row">
-          <label>角度 <input type="range" id="wmAngle" min="-45" max="45" value="-20"></label>
-        </div>
-        <div class="wm-row">
-          <label>密度 <input type="range" id="wmGap" min="60" max="220" value="120"></label>
-        </div>
-        <div class="wm-sub">图标水印（加载后优先于文字）</div>
-        <div class="wm-row">
-          <button id="wmIconBtn">🖼 本地上传图标</button>
-          <button id="wmClearBtn">✖ 清空图标</button>
-          <input type="file" id="wmIconInput" accept="image/*" class="hidden">
-        </div>
-        <div class="wm-row">
-          <input type="text" id="wmIconUrl" placeholder="或粘贴图标图片 URL">
-          <button id="wmUrlLoad">加载</button>
+        <h3>🖋 水印（可多条叠加 · 文字/图标由你自己添加）</h3>
+        <label class="wm-follow"><input type="checkbox" id="wmFollow" checked> 跟随滤镜自动加载配套水印（关闭后水印保持你手动调整的结果）</label>
+        <div class="wm-list" id="wmList"></div>
+        <div class="wm-add-row">
+          <button id="wmAddBtn">＋ 添加一条水印</button>
         </div>
         <div class="wm-hint" id="wmWarn"></div>
       </div>
@@ -506,10 +492,6 @@ const localPresets = [
     ]
   }
 ];
-
-/* ============================================================
- * 2. 通用图像辅助函数
- * ============================================================ */
 function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function imgToCanvas(img){const c=makeCanvas(img.width,img.height);c.getContext('2d').drawImage(img,0,0);return c;}
 function decodeDataURL(url){
@@ -553,10 +535,6 @@ function addGrain(d, amount){
   }
 }
 function clamp(v){return v<0?0:v>255?255:v;}
-
-/* ============================================================
- * 3. 渲染函数注册表
- * ============================================================ */
 const renderMap = {
   /* —— 互联网转发劣化 —— */
   async renderWechatPatina(ctx, img, p){
@@ -1104,12 +1082,40 @@ const renderMap = {
 };
 
 /* ============================================================
- * 3. 状态 & DOM
+ * 4. 状态 & DOM
  * ============================================================ */
 let presets = JSON.parse(JSON.stringify(localPresets));
 let currentImg = null;
 let activePresetId = null;
-let wmIconImg = null;
+
+/* ---------- 水印状态（多条叠加） ---------- */
+const WM_MODES = ["top-left","top-right","bottom-left","bottom-right","center","tile"];
+const WM_MODE_LABELS = {
+  "top-left":"左上角", "top-right":"右上角", "bottom-left":"左下角",
+  "bottom-right":"右下角", "center":"居中", "tile":"平铺全屏"
+};
+function defaultWm(){
+  return {enabled:true, mode:"tile", text:"@ID", src:"", size:18, opacity:30, rotate:-20, offset:16, gap:120};
+}
+// 旧格式兼容：单个 watermark 对象 / 数组，统一规范化成数组
+function normalizeWatermarks(w){
+  if(!w) return [];
+  const arr = Array.isArray(w) ? w : [w];
+  return arr.map(o=>({
+    enabled: o.enabled!==false,
+    mode: WM_MODES.includes(o.mode) ? o.mode : "tile",
+    text: o.text || "",
+    src: o.src || "",
+    size: o.size ?? 18,
+    opacity: o.opacity ?? 30,
+    rotate: o.rotate ?? -20,
+    offset: o.offset ?? 16,
+    gap: o.gap ?? 120
+  }));
+}
+let watermarks = [defaultWm()];
+let followFilterWm = true;
+const wmImgCache = {}; // src -> HTMLImageElement（运行时缓存，不序列化）
 
 const $ = id => document.getElementById(id);
 const navList=$("navList"), canvas=$("imgCanvas"), ctx=canvas.getContext("2d");
@@ -1117,6 +1123,7 @@ const origCanvas=$("origCanvas"), origCtx=origCanvas.getContext("2d");
 const compareWrap=$("compareWrap"), divider=$("divider"), compareToggle=$("compareToggle");
 const paramPanel=$("paramPanel"), settingPanel=$("settingPanel"), remoteStatus=$("remoteStatus");
 const presetIntro=$("presetIntro"), repoPanel=$("repoPanel"), repoToggle=$("repoToggle"), repoCount=$("repoCount"), repoSearch=$("repoSearch");
+const wmList=$("wmList"), wmFollow=$("wmFollow"), wmWarn=$("wmWarn");
 let comparePos=50;
 
 /* ---------- 菜单渲染 ---------- */
@@ -1177,7 +1184,6 @@ function renderParams(preset){
     paramPanel.innerHTML='<p class="param-empty">该预设无可调参数，直接点选即可。</p>';
     return;
   }
-  // 头部：标题 + 重置默认
   const head=document.createElement("div");
   head.className="param-head";
   head.innerHTML=`<h3>${preset.name}</h3><button class="param-reset" id="resetParamsBtn">↺ 重置默认</button>`;
@@ -1218,6 +1224,11 @@ function selectPreset(id){
   const p=presets.find(x=>x.id===id);
   if(p){collapsedCats.delete(p.category);}
   renderMenu(); renderParams(p);
+  // 跟随滤镜：若该滤镜自带配套水印，且开关开启，则替换当前水印列表
+  if(followFilterWm && p && (p.watermarks||p.watermark)){
+    watermarks = normalizeWatermarks(p.watermarks || p.watermark);
+    renderWmPanel();
+  }
   if(currentImg) runRender();
 }
 
@@ -1242,27 +1253,163 @@ async function runRender(){
   applyWatermark();
 }
 
-/* ---------- 水印 ---------- */
-function applyWatermark(){
-  if(!$("wmEnable").checked) return;
-  const text=$("wmText").value.trim();
-  const size=+$("wmSize").value, alpha=+$("wmAlpha").value/100;
-  const angle=+$("wmAngle").value*Math.PI/180, gap=+$("wmGap").value;
-  ctx.save();
-  ctx.globalAlpha=alpha;
-  ctx.font=`${size}px sans-serif`;
-  ctx.fillStyle="#fff";
-  for(let y=gap/2;y<canvas.height;y+=gap){
-    for(let x=gap/2;x<canvas.width;x+=gap){
-      ctx.save();
-      ctx.translate(x,y);ctx.rotate(angle);
-      if(wmIconImg){ctx.drawImage(wmIconImg,-size/2,-size/2,size,size);}
-      else if(text){ctx.fillText(text,0,0);}
-      ctx.restore();
-    }
-  }
-  ctx.restore();
+/* ============================================================
+ * 5. 水印系统（多条叠加 · 6 种排布）
+ * ============================================================ */
+function getWmImage(src){
+  if(!src) return null;
+  if(src in wmImgCache) return wmImgCache[src];
+  wmImgCache[src]=null; // 占位，防止重复请求
+  const img=new Image();
+  img.crossOrigin="anonymous";
+  img.onload=()=>{wmImgCache[src]=img; if(currentImg) runRender();};
+  img.onerror=()=>{wmImgCache[src]=null; setWarn("❌ 图标加载失败：可能是防盗链/跨域，建议下载后本地上传","err");};
+  img.src=src;
+  return null;
 }
+
+function setWarn(msg,type){
+  wmWarn.textContent=msg;
+  wmWarn.className="wm-hint"+(type?" "+type:"");
+}
+
+function renderWmPanel(){
+  wmList.innerHTML="";
+  watermarks.forEach((w,idx)=>{
+    const card=document.createElement("div");
+    card.className="wm-card";
+
+    // 头部：模式 + 启用 + 删除
+    const head=document.createElement("div");
+    head.className="wm-card-head";
+    const modeSel=document.createElement("select");
+    modeSel.className="wm-mode";
+    WM_MODES.forEach(m=>{
+      const opt=document.createElement("option");
+      opt.value=m; opt.textContent=WM_MODE_LABELS[m];
+      if(w.mode===m) opt.selected=true;
+      modeSel.appendChild(opt);
+    });
+    const enLabel=document.createElement("label");
+    enLabel.innerHTML=`<input type="checkbox" class="wm-enabled" ${w.enabled?"checked":""}> 启用`;
+    const delBtn=document.createElement("button");
+    delBtn.className="wm-del danger"; delBtn.textContent="✖ 删除";
+    head.appendChild(modeSel); head.appendChild(enLabel); head.appendChild(delBtn);
+    card.appendChild(head);
+
+    // 文字
+    const textRow=document.createElement("div");
+    textRow.className="wm-row";
+    const textInput=document.createElement("input");
+    textInput.type="text"; textInput.className="wm-text"; textInput.value=w.text;
+    textInput.placeholder="水印文字，如 @你的ID（留空则只画图标）";
+    textRow.appendChild(textInput);
+    card.appendChild(textRow);
+
+    // 图标
+    const iconRow=document.createElement("div");
+    iconRow.className="wm-row";
+    const iconBtn=document.createElement("button"); iconBtn.className="wm-icon-btn"; iconBtn.textContent="🖼 本地上传图标";
+    const clearIcon=document.createElement("button"); clearIcon.className="wm-clear-icon"; clearIcon.textContent="✖ 清图标";
+    const iconInput=document.createElement("input"); iconInput.type="file"; iconInput.accept="image/*"; iconInput.className="hidden";
+    const urlInput=document.createElement("input"); urlInput.type="text"; urlInput.className="wm-icon-url"; urlInput.placeholder="或粘贴图标图片 URL"; urlInput.value=w.src&&w.src.startsWith("data:")?"":w.src;
+    iconRow.appendChild(iconBtn); iconRow.appendChild(clearIcon); iconRow.appendChild(iconInput); iconRow.appendChild(urlInput);
+    card.appendChild(iconRow);
+
+    // 参数网格
+    const grid=document.createElement("div");
+    grid.className="wm-grid";
+    const mkRange=(cls,label,val,min,max)=>{
+      const lb=document.createElement("label");
+      lb.innerHTML=`${label}<input type="range" class="${cls}" min="${min}" max="${max}" value="${val}">`;
+      return lb;
+    };
+    grid.appendChild(mkRange("wm-size","大小",w.size,10,120));
+    grid.appendChild(mkRange("wm-opacity","透明度",w.opacity,5,100));
+    grid.appendChild(mkRange("wm-rotate","角度",w.rotate,-45,45));
+    const offLabel=mkRange("wm-offset","边距",w.offset,0,120); offLabel.classList.add("only-corner");
+    const gapLabel=mkRange("wm-gap","密度",w.gap,60,260); gapLabel.classList.add("only-tile");
+    grid.appendChild(offLabel); grid.appendChild(gapLabel);
+    card.appendChild(grid);
+
+    wmList.appendChild(card);
+
+    // ---- 事件绑定 ----
+    const syncVisibility=()=>{
+      const corner=["top-left","top-right","bottom-left","bottom-right"].includes(modeSel.value);
+      offLabel.style.display=corner?"flex":"none";
+      gapLabel.style.display=modeSel.value==="tile"?"flex":"none";
+    };
+    syncVisibility();
+
+    modeSel.onchange=()=>{w.mode=modeSel.value; syncVisibility(); if(currentImg)runRender();};
+    enLabel.querySelector(".wm-enabled").onchange=e=>{w.enabled=e.target.checked; if(currentImg)runRender();};
+    textInput.oninput=()=>{w.text=textInput.value; if(currentImg)runRender();};
+    delBtn.onclick=()=>{watermarks.splice(idx,1); if(!watermarks.length)watermarks.push(defaultWm()); renderWmPanel(); if(currentImg)runRender();};
+
+    iconBtn.onclick=()=>iconInput.click();
+    iconInput.onchange=e=>{
+      const f=e.target.files[0]; if(!f)return;
+      const reader=new FileReader();
+      reader.onload=ev=>{w.src=ev.target.result; urlInput.value=""; setWarn("✅ 本地图标已加载","ok"); renderWmPanel(); if(currentImg)runRender();};
+      reader.readAsDataURL(f);
+    };
+    clearIcon.onclick=()=>{w.src=""; urlInput.value=""; setWarn(""); if(currentImg)runRender();};
+    const loadUrl=()=>{
+      const url=urlInput.value.trim();
+      if(!url){setWarn("请先输入图片链接","err");return;}
+      w.src=url; getWmImage(url); setWarn("✅ URL 图标已加载","ok"); if(currentImg)runRender();
+    };
+    urlInput.addEventListener("keydown",e=>{if(e.key==="Enter")loadUrl();});
+
+    const bindRange=(cls,key)=>{
+      const el=card.querySelector("."+cls);
+      el.oninput=()=>{w[key]=parseFloat(el.value); if(currentImg)runRender();};
+    };
+    bindRange("wm-size","size");
+    bindRange("wm-opacity","opacity");
+    bindRange("wm-rotate","rotate");
+    bindRange("wm-offset","offset");
+    bindRange("wm-gap","gap");
+  });
+}
+
+function applyWatermark(){
+  const W=canvas.width, H=canvas.height;
+  watermarks.forEach(w=>{
+    if(!w.enabled) return;
+    const img = w.src ? getWmImage(w.src) : null;
+    const size=w.size, angle=w.rotate*Math.PI/180;
+    const drawAt=(x,y,align)=>{
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(angle);
+      ctx.globalAlpha=w.opacity/100;
+      ctx.textAlign=align||"center";
+      ctx.textBaseline="middle";
+      ctx.font=`${size}px sans-serif`;
+      ctx.fillStyle="#fff";
+      if(img){ ctx.drawImage(img,-size/2,-size/2,size,size); }
+      else if(w.text){ ctx.fillText(w.text,0,0); }
+      ctx.restore();
+    };
+    const off=w.offset;
+    switch(w.mode){
+      case "tile":
+        for(let y=w.gap/2;y<H;y+=w.gap)
+          for(let x=w.gap/2;x<W;x+=w.gap) drawAt(x,y,"center");
+        break;
+      case "top-left": drawAt(off,off,"left"); break;
+      case "top-right": drawAt(W-off,off,"right"); break;
+      case "bottom-left": drawAt(off,H-off,"left"); break;
+      case "bottom-right": drawAt(W-off,H-off,"right"); break;
+      case "center": drawAt(W/2,H/2,"center"); break;
+    }
+  });
+}
+
+$("wmAddBtn").onclick=()=>{watermarks.push(defaultWm()); renderWmPanel();};
+wmFollow.onchange=()=>{followFilterWm=wmFollow.checked;};
 
 /* ---------- 上传图片 ---------- */
 $("uploadBtn").onclick=()=>$("fileInput").click();
@@ -1356,8 +1503,9 @@ async function loadRemotePresets(){
     const res=await fetch(remoteUrl,{signal:AbortSignal.timeout(4000)});
     if(!res.ok) throw new Error("not ok");
     const remote=await res.json();
-    if(Array.isArray(remote)){
-      presets=remote.filter(x=>renderMap[x.renderHandler]);
+    let arr=Array.isArray(remote)?remote:(Array.isArray(remote.presets)?remote.presets:null);
+    if(arr){
+      presets=arr.filter(x=>renderMap[x.renderHandler]).map(x=>({...x, watermarks:normalizeWatermarks(x.watermarks||x.watermark)}));
       remoteStatus.textContent="✅ 远程预设加载成功";
       renderMenu();
     }
@@ -1374,19 +1522,25 @@ $("importFile").onchange=e=>{
   const reader=new FileReader();
   reader.onload=ev=>{
     try{
-      const np=JSON.parse(ev.target.result);
-      if(!Array.isArray(np)) throw new Error("格式不对");
-      const valid=np.filter(item=>renderMap[item.renderHandler]);
+      const parsed=JSON.parse(ev.target.result);
+      const np=Array.isArray(parsed)?parsed:(Array.isArray(parsed.presets)?parsed.presets:null);
+      if(!np) throw new Error("格式不对");
+      const valid=np.filter(item=>renderMap[item.renderHandler])
+        .map(x=>({...x, watermarks:normalizeWatermarks(x.watermarks||x.watermark)}));
       if(!valid.length) throw new Error("没有可用渲染器");
       presets=valid; activePresetId=null;
-      renderMenu(); renderParams(null);
+      renderMenu(); renderParams(null); renderWmPanel();
       alert("✅ 预设导入成功！");
     }catch(err){alert("❌ JSON 解析失败或渲染器不存在");console.error(err);}
   };
   reader.readAsText(f);
 };
 $("exportPresetBtn").onclick=()=>{
-  const blob=new Blob([JSON.stringify(presets,null,2)],{type:"application/json"});
+  const safe=presets.map(x=>{
+    const {watermarks, ...rest}=x;
+    return {...rest, watermarks:normalizeWatermarks(watermarks)};
+  });
+  const blob=new Blob([JSON.stringify(safe,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");a.href=url;a.download="presets.json";a.click();
   URL.revokeObjectURL(url);
@@ -1399,48 +1553,11 @@ $("exportHtmlBtn").onclick=()=>{
   URL.revokeObjectURL(url);
 };
 
-/* ---------- 图标水印：本地 + URL ---------- */
-function setWarn(msg,type){
-  const w=$("wmWarn");
-  w.textContent=msg;
-  w.className="wm-hint"+(type?" "+type:"");
-}
-$("wmIconBtn").onclick=()=>$("wmIconInput").click();
-$("wmIconInput").onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  const reader=new FileReader();
-  reader.onload=ev=>{
-    const img=new Image();
-    img.onload=()=>{wmIconImg=img;$("wmIconUrl").value="";setWarn("✅ 本地图标已加载","ok");if(currentImg)runRender();};
-    img.src=ev.target.result;
-  };
-  reader.readAsDataURL(f);
-};
-function loadWmUrl(){
-  const url=$("wmIconUrl").value.trim();
-  if(!url){setWarn("请先输入图片链接","err");return;}
-  const img=new Image();
-  img.crossOrigin="anonymous";
-  img.onload=()=>{wmIconImg=img;setWarn("✅ URL 图标已加载","ok");if(currentImg)runRender();};
-  img.onerror=()=>{wmIconImg=null;setWarn("❌ 加载失败：可能是防盗链/跨域限制，建议下载后本地上传","err");};
-  img.src=url;
-}
-$("wmUrlLoad").onclick=loadWmUrl;
-$("wmIconUrl").addEventListener("keydown",e=>{if(e.key==="Enter")loadWmUrl();});
-$("wmClearBtn").onclick=()=>{
-  wmIconImg=null;$("wmIconUrl").value="";$("wmWarn").textContent="";
-  if(currentImg)runRender();
-};
-
-/* ---------- 水印参数联动 ---------- */
-["wmEnable","wmText","wmSize","wmAlpha","wmAngle","wmGap"].forEach(id=>{
-  $(id).addEventListener("input",()=>{if(currentImg)runRender();});
-});
-
 /* ---------- 仓库搜索 ---------- */
 repoSearch.addEventListener("input",()=>renderMenu());
 
-renderMenu(); renderParams(null);
+/* ---------- 初始化 ---------- */
+renderMenu(); renderParams(null); renderWmPanel();
 </script>
 </body>
 </html>
