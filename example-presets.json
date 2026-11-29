@@ -7,7 +7,18 @@
       "category": "所属分组名称，名字相同的会自动归到同一个分组",
       "desc": "一句话介绍这个画质是什么味道，会显示在参数面板上方",
       "renderHandler": "对应网站内置的渲染函数名，必须是网站已有的，不能填外部代码；填了不存在的名字会被自动跳过",
-      "params": "可调参数滑块列表，没有可调参数就写成 []"
+      "params": "可调参数滑块列表，没有可调参数就写成 []",
+      "watermarks": "可选，跟随这套滤镜自动加载的水印数组，支持多条叠加；网站「跟随滤镜水印」开关开启时生效。旧格式单个 watermark 对象也能被兼容读取"
+    },
+    "watermarks 子字段": {
+      "mode": "排布位置，可选 top-left / top-right / bottom-left / bottom-right / center / tile（平铺全屏）",
+      "text": "水印文字，留空则只画图标",
+      "src": "图标图片地址（URL 或 dataURL）；跨域/防盗链可能加载失败，建议本地上传后转 dataURL",
+      "size": "图标/文字大小（px）",
+      "opacity": "透明度，0-100",
+      "rotate": "旋转角度，-45 到 45 度",
+      "offset": "角落模式专用：距离画布边缘的像素距离",
+      "gap": "平铺模式专用：水印网格间距"
     },
     "params 子字段": {
       "key": "参数名，要和渲染函数里读取的字段对应",
@@ -58,6 +69,18 @@
       "renderHandler": "renderGba",
       "params": [
         { "key": "palette", "label": "色彩档位", "min": 4, "max": 16, "default": 5, "step": 1 }
+      ],
+      "watermarks": [
+        {
+          "mode": "bottom-right",
+          "text": "@你的ID",
+          "src": "",
+          "size": 18,
+          "opacity": 30,
+          "rotate": 0,
+          "offset": 16,
+          "gap": 120
+        }
       ]
     }
   ]
